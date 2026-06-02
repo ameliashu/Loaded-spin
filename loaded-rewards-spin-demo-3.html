@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loaded Rewards — Spin to Win (DEMO)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Grand+Hotel&family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+<style>
+  :root{
+    --cream:#FBEADB; --cream-2:#F6DEC9; --coral:#EE7C5E; --coral-dark:#D9633F;
+    --navy:#182B4D; --navy-2:#23365A; --gold:#C7A24B; --silver:#9AA3AD; --white:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Hanken Grotesk',sans-serif; color:var(--navy);
+    background:radial-gradient(1200px 700px at 50% -10%, #FFF4E9 0%, var(--cream) 45%, var(--cream-2) 100%);
+    min-height:100%; display:flex; flex-direction:column; align-items:center;
+    padding:54px 16px 48px; position:relative; overflow-x:hidden;
+  }
+  body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);opacity:.35;z-index:0}
+  body::before{width:340px;height:340px;background:var(--coral);top:-80px;left:-100px}
+  body::after{width:300px;height:300px;background:var(--gold);bottom:-90px;right:-90px;opacity:.25}
+
+  .demo-banner{position:fixed;top:0;left:0;right:0;z-index:50;background:var(--navy);color:#fff;text-align:center;
+    font-size:12px;letter-spacing:.06em;padding:7px 16px;font-weight:700}
+
+  .wordmark{text-align:center;z-index:1;margin-bottom:6px;line-height:.82}
+  .wordmark .l{font-family:'Anton',sans-serif;color:var(--coral);font-size:clamp(40px,10vw,80px);letter-spacing:.01em}
+  .wordmark .r{font-family:'Grand Hotel',cursive;color:var(--navy);font-size:clamp(30px,8vw,62px);display:block;margin-top:-10px}
+  .tagline{font-family:'Anton',sans-serif;letter-spacing:.18em;color:var(--navy);font-size:clamp(13px,3.2vw,18px);text-align:center;margin-bottom:20px;z-index:1}
+
+  .stage{width:100%;max-width:480px;z-index:1;display:flex;flex-direction:column;align-items:center}
+  .card{background:rgba(255,255,255,.72);backdrop-filter:blur(6px);border:1px solid rgba(24,43,77,.08);
+    border-radius:22px;padding:26px 22px;width:100%;box-shadow:0 24px 60px -28px rgba(24,43,77,.45)}
+  .panel{display:none}
+  .panel.active{display:block;animation:pop .35s ease both}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+  h2{font-family:'Anton',sans-serif;letter-spacing:.04em;font-size:26px;margin-bottom:6px}
+  p.lead{color:var(--navy-2);font-size:15px;line-height:1.5;margin-bottom:18px}
+
+  label.fld{display:block;font-weight:700;font-size:13px;margin:0 0 6px}
+  input[type=email],input[type=text],input[type=password]{width:100%;padding:14px 16px;border:2px solid rgba(24,43,77,.15);
+    border-radius:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--navy)}
+  input:focus{outline:none;border-color:var(--coral)}
+  .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.4;color:var(--navy-2)}
+  .check input{margin-top:2px;width:18px;height:18px;accent-color:var(--coral)}
+  .err{color:var(--coral-dark);font-size:13px;font-weight:700;min-height:18px;margin-top:8px}
+
+  .btn{display:inline-block;width:100%;border:none;cursor:pointer;font-family:'Anton',sans-serif;letter-spacing:.06em;
+    font-size:20px;color:#fff;background:var(--coral);padding:15px;border-radius:14px;margin-top:18px;
+    box-shadow:0 10px 24px -10px var(--coral-dark);transition:transform .12s,background .2s}
+  .btn:hover{background:var(--coral-dark)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;color:var(--navy);box-shadow:none;border:2px solid rgba(24,43,77,.2);font-size:15px;padding:11px}
+  .btn.navy{background:var(--navy)} .btn.navy:hover{background:var(--navy-2)}
+
+  /* wheel (shared style for customer + test) */
+  .wheel-wrap{position:relative;width:min(86vw,340px);height:min(86vw,340px);margin:6px auto 4px}
+  .wheel-wrap.sm{width:min(70vw,300px);height:min(70vw,300px)}
+  .glow{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,rgba(238,124,94,.5),transparent 65%);filter:blur(10px);animation:breathe 2.4s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.85;transform:scale(1.04)}}
+  canvas.wheel{width:100%;height:100%;display:block;border-radius:50%;
+    box-shadow:0 0 0 10px #fff,0 0 0 16px var(--navy),0 18px 40px -12px rgba(24,43,77,.6);
+    transition:transform 5.2s cubic-bezier(.17,.84,.27,1)}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:5;width:0;height:0;
+    border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--coral);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+  .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;width:32%;height:32%;border-radius:50%;
+    border:none;cursor:pointer;background:radial-gradient(circle at 38% 32%,#fff 0%,var(--coral) 40%,var(--coral-dark) 100%);
+    color:#fff;font-family:'Anton',sans-serif;font-size:clamp(14px,4.4vw,20px);letter-spacing:.04em;
+    box-shadow:0 6px 16px -4px rgba(0,0,0,.4),inset 0 -4px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+  .hub:hover:not(:disabled){filter:brightness(1.06)}
+  .hub:active:not(:disabled){transform:translate(-50%,-50%) scale(.95)}
+  .hub:disabled{cursor:default;filter:grayscale(.4) brightness(.9)}
+  .spin-hint{text-align:center;color:var(--navy-2);font-size:13px;margin-top:10px}
+
+  .result-title{font-family:'Anton',sans-serif;letter-spacing:.03em;font-size:clamp(28px,8vw,44px);line-height:1;text-align:center}
+  .win .result-title{color:var(--coral-dark);text-shadow:0 2px 0 var(--gold)}
+  .result-sub{text-align:center;font-size:18px;font-weight:700;margin-top:8px}
+  .countdown{font-family:'Anton',sans-serif;font-size:30px;text-align:center;color:var(--navy);letter-spacing:.05em;margin:6px 0}
+  .muted{color:var(--navy-2);font-size:13px;text-align:center;margin-top:10px}
+
+  .voucher{margin-top:18px;border:2px dashed var(--coral);border-radius:16px;background:#fff;padding:18px;text-align:center}
+  .voucher .vh{font-family:'Anton',sans-serif;color:var(--coral);letter-spacing:.08em;font-size:14px}
+  .voucher .vp{font-family:'Anton',sans-serif;font-size:24px;color:var(--navy);margin:4px 0 2px}
+  .voucher .vmeta{font-size:12px;color:var(--navy-2);line-height:1.5;margin-top:6px}
+  .voucher svg{max-width:100%;height:auto;margin-top:10px}
+
+  .choice{display:grid;gap:12px;margin-top:8px}
+
+  /* ADMIN */
+  .admin-stage{display:none;width:100%;max-width:920px;z-index:1}
+  .admin-stage.active{display:block;animation:pop .35s ease both}
+  .admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .admin-head h2{color:var(--navy)}
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:740px){.admin-grid{grid-template-columns:1fr}}
+  .abox{background:rgba(255,255,255,.8);border:1px solid rgba(24,43,77,.1);border-radius:16px;padding:18px;box-shadow:0 16px 40px -26px rgba(24,43,77,.4)}
+  .abox h3{font-family:'Anton',sans-serif;letter-spacing:.05em;color:var(--coral-dark);font-size:16px;margin-bottom:10px}
+  .abox.full{grid-column:1 / -1}
+  .alabel{display:block;font-size:12px;font-weight:700;margin:10px 0 3px}
+  .abox input,.abox select{width:100%;padding:9px;border:2px solid rgba(24,43,77,.15);border-radius:9px;font-family:inherit;font-size:14px;background:#fff;color:var(--navy)}
+  .prize-row{display:grid;grid-template-columns:1fr 56px 64px 30px;gap:6px;margin-bottom:6px;align-items:center}
+  .prize-row input{padding:7px}
+  .prize-row button{background:var(--coral);border:none;color:#fff;border-radius:7px;cursor:pointer;height:34px;font-size:14px}
+  .dbtn{width:100%;margin-top:12px;padding:11px;border:none;border-radius:10px;background:var(--coral);color:#fff;
+    font-family:'Anton',sans-serif;letter-spacing:.04em;cursor:pointer;font-size:15px}
+  .dbtn:hover{background:var(--coral-dark)}
+  .dbtn.navy{background:var(--navy)} .dbtn.navy:hover{background:var(--navy-2)}
+  .stat{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid rgba(24,43,77,.1)}
+  .stat span:last-child{font-weight:800;color:var(--coral-dark)}
+  .toggle-pill{display:inline-block;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:800}
+  .on{background:#2e7d52;color:#fff}.off{background:#a23b3b;color:#fff}
+  .warn{font-size:12px;color:var(--coral-dark);font-weight:700;margin-top:6px;min-height:16px}
+  .testnote{font-size:12px;background:#FFF1E8;border:1px dashed var(--coral);border-radius:10px;padding:8px 10px;color:var(--navy-2);margin-bottom:10px}
+  .test-tally{font-size:13px;margin-top:8px}
+  .seclabel{font-size:11px;letter-spacing:.04em;color:var(--navy-2);font-weight:700;text-transform:uppercase;margin-top:6px}
+  .atabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .atab{padding:9px 16px;border-radius:10px;border:2px solid rgba(24,43,77,.15);background:#fff;font-family:'Anton',sans-serif;letter-spacing:.04em;cursor:pointer;color:var(--navy);font-size:14px}
+  .atab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .aview{display:none}.aview.active{display:block;animation:pop .3s ease both}
+  .atable-wrap{overflow-x:auto;border-radius:12px;border:1px solid rgba(24,43,77,.12);margin-top:6px}
+  table.atable{width:100%;border-collapse:collapse;font-size:13px;background:#fff;min-width:580px}
+  table.atable th{background:var(--navy);color:#fff;text-align:left;padding:9px 10px;font-weight:700;font-size:12px;letter-spacing:.03em}
+  table.atable td{padding:9px 10px;border-bottom:1px solid rgba(24,43,77,.08)}
+  table.atable tr:nth-child(even) td{background:#FCF3EA}
+  .bc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.02em;white-space:nowrap}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800}
+  .badge.win{background:#2e7d52;color:#fff}.badge.iss{background:var(--gold);color:#3a2c08}
+  .badge.red{background:#777;color:#fff}.badge.lock{background:#a23b3b;color:#fff}.badge.avail{background:#2e7d52;color:#fff}
+  .empty{padding:18px;text-align:center;color:var(--navy-2);font-size:13px}
+  .smnote{font-size:12px;color:var(--navy-2);margin:2px 0 10px}
+  .mini-btn{padding:4px 9px;border:none;border-radius:7px;background:var(--coral);color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="demo-banner">DEMO MODE — no emails are sent and nothing is stored. Admin login is illustrative only (not secure).</div>
+
+  <div class="wordmark"><span class="l">LOADED</span><span class="r">Rewards</span></div>
+  <div class="tagline">SPIN TO WIN</div>
+
+  <!-- ================= CUSTOMER / LOGIN STAGE ================= -->
+  <div class="stage" id="stage">
+    <div class="card">
+
+      <!-- LANDING -->
+      <div class="panel active" id="p-landing">
+        <h2 style="text-align:center">Welcome!</h2>
+        <p class="lead" style="text-align:center">Take your daily spin to win prizes redeemable at any Loaded Rewards venue.</p>
+        <div class="choice">
+          <button class="btn" onclick="chooseCustomer()">I'M A CUSTOMER — LET'S SPIN</button>
+          <button class="btn ghost" onclick="showPanel('p-admin-login')">Are you an admin? Log in</button>
+        </div>
+      </div>
+
+      <!-- ADMIN LOGIN -->
+      <div class="panel" id="p-admin-login">
+        <h2>Admin login</h2>
+        <p class="lead">Enter your admin credentials to manage the competition.</p>
+        <label class="fld" for="adminName">Name</label>
+        <input type="text" id="adminName" placeholder="admin" autocomplete="off">
+        <label class="fld" for="adminPass" style="margin-top:12px">Password</label>
+        <input type="password" id="adminPass" placeholder="password" autocomplete="off">
+        <div class="err" id="login-err"></div>
+        <button class="btn navy" onclick="adminLogin()">LOG IN →</button>
+        <button class="btn ghost" onclick="showPanel('p-landing')">← Back</button>
+      </div>
+
+      <!-- EMAIL GATE -->
+      <div class="panel" id="p-email">
+        <h2>One spin a day. Win on the spot.</h2>
+        <p class="lead">Pop in your email to take today's spin. Win and we'll send your voucher straight to your inbox.</p>
+        <label class="fld" for="email">Email address</label>
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+        <label class="check"><input type="checkbox" id="age"> I confirm I am 18 years or older. You must be 18+ to play and to redeem any prize.</label>
+        <label class="check"><input type="checkbox" id="optin"> Yes, send me offers and news from Loaded Rewards. (optional)</label>
+        <div class="err" id="email-err"></div>
+        <button class="btn" onclick="submitEmail()">LET'S GO →</button>
+        <button class="btn ghost" onclick="showPanel('p-landing')">← Back</button>
+      </div>
+
+      <!-- WHEEL (customer) -->
+      <div class="panel" id="p-wheel">
+        <div class="wheel-wrap">
+          <div class="glow"></div>
+          <canvas id="wheel" class="wheel" width="400" height="400"></canvas>
+          <div class="pointer"></div>
+          <button class="hub" id="hub" onclick="spin()">SPIN</button>
+        </div>
+        <p class="spin-hint" id="spin-hint">Tap the button to spin!</p>
+      </div>
+
+      <!-- WIN -->
+      <div class="panel win" id="p-win">
+        <div class="result-title" id="win-title">YOU HAVE WON!</div>
+        <div class="result-sub" id="win-sub" style="color:var(--coral-dark)">YOU ARE A WINNER!</div>
+        <div class="voucher" id="voucher">
+          <div class="vh">LOADED REWARDS VOUCHER</div>
+          <div class="vp" id="v-prize">Prize</div>
+          <div class="vmeta" id="v-meta"></div>
+          <svg id="barcode"></svg>
+        </div>
+        <p class="muted">In the live system this voucher is emailed to you automatically. Come back after midnight for your next spin.</p>
+        <button class="btn ghost" onclick="resetToLanding()">Done</button>
+      </div>
+
+      <!-- LOSE -->
+      <div class="panel" id="p-lose">
+        <div class="result-title" id="lose-title" style="color:var(--navy)">NOT THIS TIME</div>
+        <div class="result-sub" id="lose-sub" style="color:var(--navy-2)">Don't worry, you've got this next time, loser.</div>
+        <p class="muted">You'll get another spin after midnight — and we'll email you to let you know it's ready.</p>
+        <button class="btn ghost" onclick="resetToLanding()">Done</button>
+      </div>
+
+      <!-- LOCKED -->
+      <div class="panel" id="p-locked">
+        <h2 style="text-align:center">Come back soon!</h2>
+        <p class="lead" style="text-align:center">You've used today's spin. Your next spin unlocks at midnight in:</p>
+        <div class="countdown" id="lock-clock">00:00:00</div>
+        <p class="muted">We'll email you the moment your next spin is ready.</p>
+        <button class="btn ghost" onclick="resetToLanding()">OK</button>
+      </div>
+
+      <!-- CLOSED / ENDED -->
+      <div class="panel" id="p-closed">
+        <h2 style="text-align:center" id="closed-title">The wheel is closed</h2>
+        <p class="lead" style="text-align:center" id="closed-msg">Check back soon for the next competition!</p>
+        <button class="btn ghost" onclick="resetToLanding()">OK</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= ADMIN BACK PANEL ================= -->
+  <div class="admin-stage" id="admin-stage">
+    <div class="admin-head">
+      <h2>Admin — competition control</h2>
+      <div>
+        <span>Competition</span>
+        <span id="enabled-pill" class="toggle-pill on">ON</span>
+        <button class="dbtn navy" style="display:inline-block;width:auto;margin:0 0 0 10px;padding:7px 14px" onclick="logoutAdmin()">Log out</button>
+      </div>
+    </div>
+
+    <div class="atabs">
+      <button class="atab active" id="tab-setup" onclick="switchAdminView('setup')">Setup &amp; test</button>
+      <button class="atab" id="tab-members" onclick="switchAdminView('members')">Members &amp; winners</button>
+    </div>
+
+    <div class="aview active" id="view-setup">
+    <div class="admin-grid">
+
+      <!-- Config -->
+      <div class="abox">
+        <h3>Prizes (3–7)</h3>
+        <div class="seclabel">Name · 1-digit code (0–9) · quantity</div>
+        <div id="prize-list"></div>
+        <button class="dbtn" onclick="addPrize()">+ Add prize</button>
+
+        <h3 style="margin-top:18px">Spins</h3>
+        <label class="alabel">Total spins in this competition</label>
+        <input type="number" id="total-spins" min="1" value="500">
+        <label class="alabel">Set REMAINING spins (redistributes remaining prizes across them)</label>
+        <input type="number" id="remaining-spins" min="0">
+        <button class="dbtn" onclick="applyConfig()">Apply / save config</button>
+        <button class="dbtn navy" onclick="toggleEnabled()">Turn competition ON / OFF</button>
+        <div class="warn" id="config-warn"></div>
+      </div>
+
+      <!-- Messages + stats -->
+      <div class="abox">
+        <h3>On-screen messages</h3>
+        <label class="alabel">Win — line 1</label><input id="m-wt" value="YOU HAVE WON!">
+        <label class="alabel">Win — line 2</label><input id="m-ws" value="YOU ARE A WINNER!">
+        <label class="alabel">Lose — line 1</label><input id="m-lt" value="NOT THIS TIME">
+        <label class="alabel">Lose — line 2</label><input id="m-ls" value="Don't worry, you've got this next time, loser.">
+        <button class="dbtn" onclick="applyMessages()">Apply messages</button>
+
+        <h3 style="margin-top:18px">Live competition stats</h3>
+        <div id="stats"></div>
+        <p class="muted" style="text-align:left;margin-top:10px">Customer list, winners and lock timers appear here in the full backend build.</p>
+      </div>
+
+      <!-- Test wheel -->
+      <div class="abox full">
+        <h3>Test the wheel</h3>
+        <div class="testnote"><b>Test mode.</b> Spin as many times as you like — this does <b>not</b> touch live stock, spin counts, or the daily lock. It runs a private simulation of your current config so you can verify the odds and the screens. Edit config, hit Apply, then re-test.</div>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:center">
+          <div class="wheel-wrap sm">
+            <div class="glow"></div>
+            <canvas id="test-wheel" class="wheel" width="400" height="400"></canvas>
+            <div class="pointer"></div>
+            <button class="hub" id="test-hub" onclick="testSpin()">SPIN</button>
+          </div>
+          <div style="flex:1;min-width:240px">
+            <label class="alabel">Force outcome for next test spin</label>
+            <select id="test-force"><option value="auto">Use the real odds engine</option><option value="win">Force a WIN</option><option value="lose">Force a LOSS</option></select>
+            <button class="dbtn navy" onclick="resetTestRun()" style="margin-top:10px">Reset test run</button>
+            <div class="test-tally" id="test-tally"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    </div><!-- /view-setup -->
+
+    <div class="aview" id="view-members">
+      <div class="abox full">
+        <h3>Registrations <button class="mini-btn" onclick="renderMembers();renderWinners()" style="float:right">Refresh</button></h3>
+        <div class="smnote">Everyone who has entered the competition. Live spins from this demo session appear here alongside sample data.</div>
+        <div class="atable-wrap">
+          <table class="atable">
+            <thead><tr><th>Email</th><th>Member #</th><th>IP address</th><th>Marketing</th><th>Joined</th><th>Spins</th><th>Next spin</th></tr></thead>
+            <tbody id="members-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="abox full">
+        <h3>Winners &amp; codes issued</h3>
+        <div class="smnote">Each winning spin, the prize, and the 16-digit barcode issued (666 + prize code + 12-digit spin number).</div>
+        <div class="atable-wrap">
+          <table class="atable">
+            <thead><tr><th>Time</th><th>Winner</th><th>Member #</th><th>Prize</th><th>Barcode</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody id="winners-body"></tbody>
+          </table>
+        </div>
+        <div class="smnote" style="margin-top:10px">In the live build, venue staff scan a code to flip its status from <span class="badge iss">Issued</span> to <span class="badge red">Redeemed</span>, preventing reuse.</div>
+      </div>
+    </div><!-- /view-members -->
+
+  </div>
+
+<script>
+/* ---------- STATE (in-memory only; demo) ---------- */
+const PALETTE = ['#EE7C5E','#182B4D','#C7A24B','#23365A','#D9633F','#9AA3AD'];
+const ADMIN_USER='admin', ADMIN_PASS='password';
+let state = {
+  enabled:true, totalSpins:500, spinsUsed:0, spinCounter:0, lockedUntilMidnight:false,
+  prizes:[
+    {name:'Free Schooner', code:1, qty:50, left:50},
+    {name:'$20 Bar Tab',  code:2, qty:20, left:20},
+    {name:'Free Parma',   code:3, qty:10, left:10},
+    {name:'$100 Voucher', code:4, qty:3,  left:3},
+  ],
+  msg:{wt:'YOU HAVE WON!',ws:'YOU ARE A WINNER!',lt:'NOT THIS TIME',ls:"Don't worry, you've got this next time, loser."}
+};
+let segments=[]; let customerRotation=0; let testRotation=0; let spinning=false; let audioCtx=null;
+let testState=null, testTally=null;
+
+/* ---------- BACKEND REGISTRY (in-memory; demo) ---------- */
+let members=[];  // {email, member, ip, optin, joined, spins, locked}
+let plays=[];    // {time, email, member, spinNo, result, prize, code, expiry, status}
+function mockIP(seed){ let h=0; for(const ch of seed) h=(h*31+ch.charCodeAt(0))>>>0; return '203.0.113.'+(h%240+1); }
+function findMember(email){ return members.find(m=>m.email===email); }
+function recordRegistration(email, optin, member){
+  let m=findMember(email);
+  if(!m){ m={email, member:member||'—', ip:mockIP(email), optin:!!optin, joined:new Date(), spins:0, locked:false}; members.push(m); }
+  else { m.optin=!!optin; if(member) m.member=member; }
+  return m;
+}
+function recordPlay(email, spinNo, type, prize){
+  const m=findMember(email)||recordRegistration(email,false);
+  m.spins++; m.locked=true;
+  const rec={time:new Date(), email, member:m.member, spinNo, result:type==='prize'?'Win':'No win', prize:prize?prize.name:'—', code:'', expiry:null, status:'—'};
+  if(type==='prize'){ rec.code='666'+String(prize.code).slice(0,1)+String(spinNo).padStart(12,'0'); rec.expiry=new Date(Date.now()+30*864e5); rec.status='Issued'; }
+  plays.push(rec);
+  renderMembers(); renderWinners();
+}
+function seedRegistry(){
+  const now=Date.now();
+  [
+    {email:'jess.tan@gmail.com',   member:'LR-100482', ip:'203.0.113.54',  optin:true,  joinedAgo:6, spins:5, locked:false},
+    {email:'dazza88@outlook.com',  member:'LR-100711', ip:'203.0.113.91',  optin:false, joinedAgo:5, spins:5, locked:false},
+    {email:'priya.nair@yahoo.com', member:'—',         ip:'203.0.113.12',  optin:true,  joinedAgo:3, spins:2, locked:false},
+    {email:'sam.oconnor@bigpond.com',member:'LR-101355',ip:'203.0.113.130',optin:true,  joinedAgo:1, spins:1, locked:true},
+    {email:'meg.fisher@gmail.com', member:'—',         ip:'203.0.113.7',   optin:false, joinedAgo:0, spins:1, locked:true},
+  ].forEach(s=>members.push({email:s.email,member:s.member,ip:s.ip,optin:s.optin,joined:new Date(now-s.joinedAgo*864e5),spins:s.spins,locked:s.locked}));
+  [
+    {email:'jess.tan@gmail.com',    member:'LR-100482', spinNo:37,  prize:'Free Schooner', code:1, daysAgo:2, status:'Redeemed'},
+    {email:'dazza88@outlook.com',   member:'LR-100711', spinNo:88,  prize:'$20 Bar Tab',   code:2, daysAgo:1, status:'Issued'},
+    {email:'sam.oconnor@bigpond.com',member:'LR-101355',spinNo:142, prize:'$100 Voucher',  code:4, daysAgo:0, status:'Issued'},
+  ].forEach(x=>plays.push({time:new Date(now-x.daysAgo*864e5), email:x.email, member:x.member, spinNo:x.spinNo, result:'Win', prize:x.prize, code:'666'+x.code+String(x.spinNo).padStart(12,'0'), expiry:new Date(now-x.daysAgo*864e5+30*864e5), status:x.status}));
+}
+function fmtDT(d){ return d.toLocaleDateString('en-AU',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}); }
+function renderMembers(){
+  const b=document.getElementById('members-body'); if(!b)return;
+  if(!members.length){ b.innerHTML='<tr><td colspan="7"><div class="empty">No registrations yet.</div></td></tr>'; return; }
+  b.innerHTML=members.slice().reverse().map(m=>`<tr>
+    <td>${m.email}</td><td>${m.member}</td><td class="bc">${m.ip}</td>
+    <td>${m.optin?'<span class="badge avail">Opted in</span>':'No'}</td>
+    <td>${fmtDT(m.joined)}</td><td>${m.spins}</td>
+    <td>${m.locked?'<span class="badge lock">Locked · midnight</span>':'<span class="badge avail">Available</span>'}</td></tr>`).join('');
+}
+function renderWinners(){
+  const b=document.getElementById('winners-body'); if(!b)return;
+  const wins=plays.filter(p=>p.result==='Win');
+  if(!wins.length){ b.innerHTML='<tr><td colspan="7"><div class="empty">No winners yet.</div></td></tr>'; return; }
+  b.innerHTML=wins.slice().reverse().map(p=>`<tr>
+    <td>${fmtDT(p.time)}</td><td>${p.email}</td><td>${p.member}</td><td>${p.prize}</td>
+    <td class="bc">${p.code}</td><td>${p.expiry?fmtDT(p.expiry):'—'}</td>
+    <td>${p.status==='Redeemed'?'<span class="badge red">Redeemed</span>':'<span class="badge iss">Issued</span>'}</td></tr>`).join('');
+}
+function switchAdminView(v){
+  document.getElementById('view-setup').classList.toggle('active',v==='setup');
+  document.getElementById('view-members').classList.toggle('active',v==='members');
+  document.getElementById('tab-setup').classList.toggle('active',v==='setup');
+  document.getElementById('tab-members').classList.toggle('active',v==='members');
+  if(v==='members'){ renderMembers(); renderWinners(); }
+}
+
+/* ---------- AUDIO ---------- */
+function ensureAudio(){ if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();} if(audioCtx.state==='suspended')audioCtx.resume(); }
+function tone(freq,start,dur,type='sine',vol=0.18){
+  const t0=audioCtx.currentTime+start, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.start(t0);o.stop(t0+dur+0.02);
+}
+function tick(){ if(audioCtx)tone(1200,0,0.04,'square',0.07); }
+function winSound(){ if(!audioCtx)return; [523,659,784,1047].forEach((f,i)=>tone(f,i*0.12,0.25,'triangle',0.2)); tone(1568,0.5,0.5,'triangle',0.18); }
+function loseSound(){ if(!audioCtx)return; tone(392,0,0.28,'sawtooth',0.14); tone(294,0.26,0.4,'sawtooth',0.14); }
+function scheduleTicks(ms){ let e=0,g=55; (function loop(){ if(e>=ms)return; tick(); g*=1.07; e+=g; setTimeout(loop,g); })(); }
+
+/* ---------- WHEEL ---------- */
+function buildSegments(){
+  const labels=[];
+  state.prizes.forEach(p=>{ labels.push({type:'prize',ref:p,text:p.name}); labels.push({type:'lose',text:'TRY AGAIN'}); });
+  segments=labels;
+  drawWheel('wheel'); drawWheel('test-wheel');
+}
+function drawWheel(id){
+  const c=document.getElementById(id); if(!c)return; const ctx=c.getContext('2d');
+  const N=segments.length, R=200, cx=200, cy=200, seg=2*Math.PI/N;
+  ctx.clearRect(0,0,400,400);
+  for(let i=0;i<N;i++){
+    const a0=i*seg,a1=a0+seg;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();
+    let fill = segments[i].type==='prize' ? PALETTE[segments[i].ref.code%PALETTE.length] : ((i%4<2)?'#F6DEC9':'#E9CDB4');
+    ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a0+seg/2);ctx.textAlign='right';ctx.textBaseline='middle';
+    const dark=segments[i].type==='lose';
+    ctx.fillStyle = dark?'#182B4D':((segments[i].ref.code===2||segments[i].ref.code===5)?'#182B4D':'#fff');
+    ctx.font=`700 ${N>10?12:14}px 'Hanken Grotesk',sans-serif`;
+    const txt=segments[i].text.length>16?segments[i].text.slice(0,15)+'…':segments[i].text;
+    ctx.fillText(txt,R-16,0);ctx.restore();
+  }
+}
+function computeTarget(targetIdx,current){
+  const N=segments.length,segDeg=360/N,center=targetIdx*segDeg+segDeg/2;
+  const jitter=(Math.random()-0.5)*segDeg*0.55, targetAtTop=270-(center+jitter), turns=5+Math.floor(Math.random()*2);
+  let next=current-(current%360)+(targetAtTop%360)+360*turns;
+  while(next<=current+360)next+=360; return next;
+}
+
+/* ---------- ODDS ENGINE (Model C) ---------- */
+function decide(prizes, remainingSpins, force){
+  if(remainingSpins<=0) return {type:'ended'};
+  const avail=prizes.filter(p=>p.left>0);
+  if(force==='win') return avail.length?{type:'prize',prize:avail[0]}:{type:'lose'};
+  if(force==='lose') return {type:'lose'};
+  let r=Math.random(),cum=0;
+  for(const p of avail){ cum+=p.left/remainingSpins; if(r<cum) return {type:'prize',prize:p}; }
+  return {type:'lose'};
+}
+
+/* ---------- CUSTOMER SPIN ---------- */
+function spin(){
+  if(spinning)return; ensureAudio();
+  if(!state.enabled){ showClosed('The wheel is closed','This competition is currently turned off. Check back soon!'); return; }
+  if(state.spinsUsed>=state.totalSpins){ showClosed("That's a wrap!",'This competition has ended — every spin has been used. Thanks for playing!'); return; }
+  if(state.lockedUntilMidnight){ showPanel('p-locked'); startLockClock(); return; }
+  const outcome=decide(state.prizes, state.totalSpins-state.spinsUsed, 'auto');
+  if(outcome.type==='ended'){ showClosed("That's a wrap!",'This competition has ended.'); return; }
+  spinning=true; state.spinCounter++; state.spinsUsed++;
+  const spinNo=state.spinCounter;
+  document.getElementById('hub').disabled=true;
+  document.getElementById('spin-hint').textContent='Good luck…';
+  let targetIdx;
+  if(outcome.type==='prize'){ targetIdx=segments.findIndex(s=>s.type==='prize'&&s.ref===outcome.prize); outcome.prize.left--; }
+  else{ const L=segments.map((s,i)=>s.type==='lose'?i:-1).filter(i=>i>=0); targetIdx=L[Math.floor(Math.random()*L.length)]; }
+  customerRotation=computeTarget(targetIdx,customerRotation);
+  scheduleTicks(5000);
+  document.getElementById('wheel').style.transform=`rotate(${customerRotation}deg)`;
+  setTimeout(()=>{
+    spinning=false; document.getElementById('hub').disabled=false;
+    document.getElementById('spin-hint').textContent='Tap the button to spin!';
+    state.lockedUntilMidnight=true;
+    recordPlay(state.currentEmail||'(unknown)', spinNo, outcome.type, outcome.prize);
+    if(outcome.type==='prize') showWin(outcome.prize,spinNo); else showLose();
+    refreshStats();
+  },5300);
+}
+
+/* ---------- TEST SPIN (sandbox; unlimited) ---------- */
+function resetTestRun(){
+  testState={ total:state.totalSpins, used:0, prizes:state.prizes.map(p=>({name:p.name,code:p.code,qty:p.qty,left:p.qty})) };
+  testTally={ wins:{}, losses:0, total:0 };
+  state.prizes.forEach(p=>testTally.wins[p.name]=0);
+  renderTestTally();
+}
+function testSpin(){
+  if(spinning)return; ensureAudio();
+  if(!testState) resetTestRun();
+  if(testState.used>=testState.total){ renderTestTally('Test run exhausted — hit “Reset test run” to go again.'); return; }
+  const force=document.getElementById('test-force').value;
+  const outcome=decide(testState.prizes, testState.total-testState.used, force);
+  spinning=true; testState.used++; testTally.total++;
+  document.getElementById('test-hub').disabled=true;
+  let targetIdx;
+  if(outcome.type==='prize'){ targetIdx=segments.findIndex(s=>s.type==='prize'&&s.ref.code===outcome.prize.code&&s.ref.name===outcome.prize.name);
+    if(targetIdx<0)targetIdx=segments.findIndex(s=>s.type==='prize'); outcome.prize.left--; testTally.wins[outcome.prize.name]=(testTally.wins[outcome.prize.name]||0)+1; }
+  else{ const L=segments.map((s,i)=>s.type==='lose'?i:-1).filter(i=>i>=0); targetIdx=L[Math.floor(Math.random()*L.length)]; testTally.losses++; }
+  testRotation=computeTarget(targetIdx,testRotation);
+  scheduleTicks(5000);
+  document.getElementById('test-wheel').style.transform=`rotate(${testRotation}deg)`;
+  setTimeout(()=>{
+    spinning=false; document.getElementById('test-hub').disabled=false;
+    if(outcome.type==='prize') winSound(); else loseSound();
+    renderTestTally(outcome.type==='prize'?('Result: WON — '+outcome.prize.name):'Result: no win');
+  },5300);
+}
+function renderTestTally(note){
+  if(!testState){return;}
+  let h=`<div class="seclabel">Test results (${testTally.total} spins · ${testState.total-testState.used} of ${testState.total} sim-spins left)</div>`;
+  if(note)h+=`<div style="font-weight:800;color:var(--coral-dark);margin:4px 0">${note}</div>`;
+  state.prizes.forEach(p=>{ const w=testTally.wins[p.name]||0; const pct=testTally.total?(w/testTally.total*100).toFixed(1):'0.0';
+    h+=`<div class="stat"><span>${p.name}</span><span>${w} won (${pct}%)</span></div>`; });
+  const lp=testTally.total?(testTally.losses/testTally.total*100).toFixed(1):'0.0';
+  h+=`<div class="stat"><span>No win</span><span>${testTally.losses} (${lp}%)</span></div>`;
+  document.getElementById('test-tally').innerHTML=h;
+}
+
+/* ---------- RESULT SCREENS ---------- */
+function showWin(prize,spinNo){
+  document.getElementById('win-title').textContent=state.msg.wt;
+  document.getElementById('win-sub').textContent=state.msg.ws;
+  document.getElementById('v-prize').textContent=prize.name;
+  const code='666'+String(prize.code).slice(0,1)+String(spinNo).padStart(12,'0');
+  const expiry=new Date(Date.now()+30*864e5).toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('v-meta').innerHTML=`Redeemable at any <b>Loaded Rewards</b> venue.<br>Spin #${spinNo} · Expires ${expiry}<br>Must be 18+ to redeem.`;
+  showPanel('p-win');
+  try{ JsBarcode('#barcode',code,{format:'CODE128',displayValue:true,height:54,fontSize:14,margin:6,background:'transparent',lineColor:'#182B4D'}); }catch(e){}
+  winSound(); fireConfetti();
+}
+function showLose(){ document.getElementById('lose-title').textContent=state.msg.lt; document.getElementById('lose-sub').textContent=state.msg.ls; showPanel('p-lose'); loseSound(); }
+function showClosed(t,m){ document.getElementById('closed-title').textContent=t; document.getElementById('closed-msg').textContent=m; showPanel('p-closed'); }
+function fireConfetti(){
+  const end=Date.now()+1200;
+  (function f(){ confetti({particleCount:5,angle:60,spread:60,origin:{x:0},colors:['#EE7C5E','#C7A24B','#182B4D']});
+    confetti({particleCount:5,angle:120,spread:60,origin:{x:1},colors:['#EE7C5E','#C7A24B','#182B4D']});
+    if(Date.now()<end)requestAnimationFrame(f); })();
+  confetti({particleCount:120,spread:90,origin:{y:.4},colors:['#EE7C5E','#C7A24B','#182B4D','#fff']});
+}
+
+/* ---------- NAV ---------- */
+function showPanel(id){ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function chooseCustomer(){ ensureAudio(); showPanel('p-email'); }
+function resetToLanding(){ showPanel('p-landing'); }
+function submitEmail(){
+  const e=document.getElementById('email').value.trim();
+  const err=document.getElementById('email-err');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ err.textContent='Please enter a valid email address.'; return; }
+  if(!document.getElementById('age').checked){ err.textContent='You must confirm you are 18 or older to play.'; return; }
+  err.textContent=''; ensureAudio();
+  state.currentEmail=e;
+  recordRegistration(e, document.getElementById('optin').checked);
+  if(!state.enabled){ showClosed('The wheel is closed','This competition is currently turned off. Check back soon!'); return; }
+  if(state.spinsUsed>=state.totalSpins){ showClosed("That's a wrap!",'This competition has ended. Thanks for playing!'); return; }
+  if(state.lockedUntilMidnight){ showPanel('p-locked'); startLockClock(); return; }
+  showPanel('p-wheel');
+}
+
+/* ---------- ADMIN ---------- */
+function adminLogin(){
+  const n=document.getElementById('adminName').value.trim()||'admin';
+  const p=document.getElementById('adminPass').value||'';
+  const err=document.getElementById('login-err');
+  if(n===ADMIN_USER && (p===ADMIN_PASS || p==='')){ err.textContent=''; enterAdmin(); }
+  else{ err.textContent='Incorrect name or password. (Demo default: admin / password)'; }
+}
+function enterAdmin(){
+  document.getElementById('adminPass').value='';
+  document.getElementById('stage').style.display='none';
+  document.getElementById('admin-stage').classList.add('active');
+  renderPrizeRows(); refreshStats(); buildSegments(); resetTestRun(); updateEnabledPill(); renderMembers(); renderWinners();
+}
+function logoutAdmin(){
+  document.getElementById('admin-stage').classList.remove('active');
+  document.getElementById('stage').style.display='flex';
+  showPanel('p-landing');
+}
+function updateEnabledPill(){ const pill=document.getElementById('enabled-pill'); pill.textContent=state.enabled?'ON':'OFF'; pill.className='toggle-pill '+(state.enabled?'on':'off'); }
+function toggleEnabled(){ state.enabled=!state.enabled; updateEnabledPill(); }
+function renderPrizeRows(){
+  const wrap=document.getElementById('prize-list'); wrap.innerHTML='';
+  state.prizes.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='prize-row';
+    row.innerHTML=`<input value="${p.name}" data-i="${i}" data-f="name" placeholder="Prize name">
+      <input type="number" value="${p.code}" min="0" max="9" data-i="${i}" data-f="code">
+      <input type="number" value="${p.qty}" min="0" data-i="${i}" data-f="qty">
+      <button onclick="removePrize(${i})" title="Remove">✕</button>`;
+    wrap.appendChild(row);
+  });
+  document.getElementById('total-spins').value=state.totalSpins;
+  document.getElementById('remaining-spins').value=state.totalSpins-state.spinsUsed;
+}
+function addPrize(){ if(state.prizes.length>=7)return; state.prizes.push({name:'New Prize',code:Math.min(9,state.prizes.length+1),qty:5,left:5}); renderPrizeRows(); }
+function removePrize(i){ if(state.prizes.length<=3)return; state.prizes.splice(i,1); renderPrizeRows(); }
+function applyConfig(){
+  document.querySelectorAll('#prize-list input').forEach(inp=>{
+    const i=+inp.dataset.i,f=inp.dataset.f; let v=inp.value;
+    if(f==='code')v=Math.max(0,Math.min(9,parseInt(v)||0));
+    if(f==='qty')v=Math.max(0,parseInt(v)||0);
+    state.prizes[i][f]=v;
+  });
+  const newTotal=Math.max(1,parseInt(document.getElementById('total-spins').value)||1);
+  const newRemaining=parseInt(document.getElementById('remaining-spins').value);
+  state.totalSpins = !isNaN(newRemaining) ? state.spinsUsed+Math.max(0,newRemaining) : newTotal;
+  state.prizes.forEach(p=>{ p.left = state.spinsUsed===0 ? p.qty : Math.min(p.left,p.qty); });
+  const sumLeft=state.prizes.reduce((a,p)=>a+p.left,0), remSpins=state.totalSpins-state.spinsUsed;
+  document.getElementById('config-warn').textContent = sumLeft>remSpins ? `⚠ ${sumLeft} prizes left but only ${remSpins} spins remain — that would over-allocate. Add spins or reduce prizes.` : '✓ Config saved.';
+  buildSegments(); renderPrizeRows(); refreshStats(); resetTestRun();
+}
+function applyMessages(){ state.msg={ wt:document.getElementById('m-wt').value, ws:document.getElementById('m-ws').value, lt:document.getElementById('m-lt').value, ls:document.getElementById('m-ls').value }; document.getElementById('config-warn').textContent='✓ Messages saved.'; }
+function refreshStats(){
+  const remSpins=state.totalSpins-state.spinsUsed, sumLeft=state.prizes.reduce((a,p)=>a+p.left,0);
+  const pWin=remSpins>0?Math.min(1,sumLeft/remSpins):0;
+  let h=`<div class="stat"><span>Status</span><span>${state.enabled?'Running':'Off'}</span></div>
+    <div class="stat"><span>Spins used</span><span>${state.spinsUsed} / ${state.totalSpins}</span></div>
+    <div class="stat"><span>Spins remaining</span><span>${remSpins}</span></div>
+    <div class="stat"><span>Win chance (next spin)</span><span>${(pWin*100).toFixed(2)}%</span></div>`;
+  state.prizes.forEach(p=>{ h+=`<div class="stat"><span>${p.name} (code ${p.code})</span><span>${p.left} / ${p.qty} left</span></div>`; });
+  document.getElementById('stats').innerHTML=h;
+}
+
+/* ---------- LOCK COUNTDOWN ---------- */
+let lockTimer=null;
+function startLockClock(){
+  clearInterval(lockTimer);
+  const upd=()=>{ const now=new Date(),mid=new Date(now); mid.setHours(24,0,0,0);
+    let s=Math.max(0,Math.floor((mid-now)/1000));
+    const h=String(Math.floor(s/3600)).padStart(2,'0'),m=String(Math.floor((s%3600)/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
+    document.getElementById('lock-clock').textContent=`${h}:${m}:${ss}`; };
+  upd(); lockTimer=setInterval(upd,1000);
+}
+
+/* ---------- INIT ---------- */
+seedRegistry();
+buildSegments();
+</script>
+</body>
+</html>
